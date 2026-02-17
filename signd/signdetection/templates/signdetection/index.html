@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hand Sign Detection</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'signdetection/app.css' %}" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="header">
+        <div>
+          <h1>Hand sign detection</h1>
+          <p class="sub">
+            Webcam → OpenCV preprocessing (server) → CNN classification
+          </p>
+        </div>
+        <div class="pill" id="statusPill">Starting…</div>
+      </header>
+
+      <section class="grid">
+        <div class="card">
+          <div class="media">
+            <video id="video" playsinline></video>
+            <canvas id="overlay"></canvas>
+          </div>
+          <div class="row">
+            <button id="startBtn" class="btn primary">Start camera</button>
+            <button id="stopBtn" class="btn" disabled>Stop</button>
+            <label class="toggle">
+              <span>Label for capture</span>
+              <select id="labelSelect">
+                <option>OPEN_PALM</option>
+                <option>FIST</option>
+                <option>THUMBS_UP</option>
+                <option>PEACE</option>
+                <option>OK</option>
+              </select>
+            </label>
+            <button id="captureBtn" class="btn" disabled>Capture frame</button>
+          </div>
+          <p class="hint">
+            Tip: click “Capture frame” a few hundred times per class, then train the CNN.
+          </p>
+        </div>
+
+        <div class="card">
+          <h2>Detected</h2>
+          <div class="kpis">
+            <div class="kpi">
+              <div class="k">Gesture</div>
+              <div class="v" id="gesture">—</div>
+            </div>
+            <div class="kpi">
+              <div class="k">Handedness</div>
+              <div class="v" id="handedness">—</div>
+            </div>
+            <div class="kpi">
+              <div class="k">Confidence</div>
+              <div class="v" id="confidence">—</div>
+            </div>
+          </div>
+
+          <h2 class="mt">Legend (baseline)</h2>
+          <ul class="legend">
+            <li><b>OPEN_PALM</b>: all fingers extended</li>
+            <li><b>FIST</b>: all fingers folded</li>
+            <li><b>THUMBS_UP</b>: thumb up, other fingers folded</li>
+            <li><b>PEACE</b>: index+middle extended</li>
+            <li><b>OK</b>: thumb+index touch, other fingers extended</li>
+          </ul>
+          <p class="hint">
+            The CNN model file must exist at <code>models/sign_cnn.keras</code>. Use the capture button to
+            collect images into <code>data/collected/&lt;LABEL&gt;/</code> and train.
+          </p>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>Backend: Django + OpenCV + CNN.</span>
+      </footer>
+    </main>
+
+    <script src="{% static 'signdetection/app.js' %}"></script>
+  </body>
+</html>
+
