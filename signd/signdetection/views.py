@@ -32,9 +32,9 @@ def api_predict(request):
     from .ml.cnn_infer import predict_from_data_url
 
     result = predict_from_data_url(image_data_url)
-    status = 200 if result.get("ok") else int(result.get("status", 500))
-    result.pop("status", None)
-    return JsonResponse(result, status=status)
+    # Never return 503 here; if the model is missing we still return 200 with `ok: false`
+    # so the frontend doesn't treat it as a transport failure.
+    return JsonResponse(result, status=200)
 
 
 @require_POST

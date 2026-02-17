@@ -95,7 +95,6 @@ def predict_from_data_url(data_url: str) -> dict[str, Any]:
     if model is None:
         return {
             "ok": False,
-            "status": 503,
             "error": f"Model not found. Train/export it to {model_path()}",
         }
 

@@ -17,6 +17,7 @@ let running = false;
 let predictLoopTimer = null;
 let lastPredictTs = null;
 let smoothedReqFps = null;
+let modelReady = false;
 
 function setStatus(text, kind) {
   statusPill.textContent = text;
@@ -107,9 +108,8 @@ async function start() {
   try {
     const status = await fetchModelStatus();
     if (status?.classes) setLabelOptions(status.classes);
-    if (!status?.model_exists) {
-      setStatus("Model missing: train to models/sign_cnn.keras", "bad");
-    }
+    modelReady = Boolean(status?.model_exists);
+    if (!modelReady) setStatus("Model missing: capture data then run python train_cnn.py", "bad");
 
     stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
     videoEl.srcObject = stream;
@@ -118,29 +118,38 @@ async function start() {
     running = true;
     stopBtn.disabled = false;
     captureBtn.disabled = false;
-    setStatus("Camera running", "ok");
+    if (modelReady) setStatus("Camera running", "ok");
 
-    const intervalMs = 180;
-    const loop = async () => {
-      if (!running) return;
-      try {
-        const image = frameToDataUrl(0.65);
-        const resp = await postJson("/api/predict/", { image });
+    if (modelReady) {
+      const intervalMs = 180;
+      const loop = async () => {
+        if (!running) return;
+        try {
+          const image = frameToDataUrl(0.65);
+          const resp = await postJson("/api/predict/", { image });
 
-        gestureEl.textContent = resp.label ?? "—";
-        handednessEl.textContent = "—";
-        confidenceEl.textContent =
-          typeof resp.confidence === "number" ? resp.confidence.toFixed(2) : "—";
+          if (resp && resp.ok === false) {
+            setStatus(resp.error || "Model error", "bad");
+            gestureEl.textContent = "—";
+            confidenceEl.textContent = "—";
+            return;
+          }
 
-        const fps = updateRequestFps(performance.now());
-        setStatus(fps ? `Detecting (${fps} fps)` : "Detecting", "ok");
-      } catch (e) {
-        setStatus(String(e.message || e), "bad");
-      } finally {
-        predictLoopTimer = window.setTimeout(loop, intervalMs);
-      }
-    };
-    loop();
+          gestureEl.textContent = resp.label ?? "—";
+          handednessEl.textContent = "—";
+          confidenceEl.textContent =
+            typeof resp.confidence === "number" ? resp.confidence.toFixed(2) : "—";
+
+          const fps = updateRequestFps(performance.now());
+          setStatus(fps ? `Detecting (${fps} fps)` : "Detecting", "ok");
+        } catch (e) {
+          setStatus(String(e.message || e), "bad");
+        } finally {
+          predictLoopTimer = window.setTimeout(loop, intervalMs);
+        }
+      };
+      loop();
+    }
   } catch (err) {
     console.error(err);
     setStatus("Camera error (see console)", "bad");
